@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashbordController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\PlantsController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -18,10 +19,11 @@ Route::middleware(['guest'])->group(function () {
   
 });
 
-    Route::middleware(['auth'])->group(function () {
+    // Route::middleware(['auth'])->group(function () {
     Route::get('/dashbord', [DashbordController::class, 'index'])->name('dashboard');
     Route::get('/print/{id}', [InvoiceController::class, 'print'])->name('print');
     Route::resource('invoices', InvoiceController::class)->except('index');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/plants/search', [PlantsController::class, 'search']);
 
-    });
+    // });

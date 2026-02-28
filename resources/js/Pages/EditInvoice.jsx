@@ -43,21 +43,8 @@ function EditInvoice({ invoice }) {
         logo: null,
     });
 
-    // Derived states from form data
-    const [currency, setCurrency] = useState(data.currency);
     const [taxRate, setTaxRate] = useState(data.tax_rate);
-    const [discount, setDiscount] = useState(data.discount);
     const [logoPreview, setLogoPreview] = useState(invoice.logo_url || null);
-
-    // Currencies
-    const currencies = [
-        { code: "MAD", name: "Moroccan Dirham" },
-        { code: "USD", name: "US Dollar" },
-        { code: "EUR", name: "Euro" },
-        { code: "GBP", name: "British Pound" },
-        { code: "JPY", name: "Japanese Yen" },
-        { code: "BTC", name: "Bitcoin" },
-    ];
 
     const invoiceStatuses = [
         { value: "Unpaid", label: "Unpaid", color: "bg-red-100 text-red-800" },
@@ -100,7 +87,6 @@ function EditInvoice({ invoice }) {
         }));
     }, [subtotal, taxRate, discount, total, currency, flash]);
 
-    // Handle logo upload
     const handleLogoUpload = (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -448,7 +434,7 @@ function EditInvoice({ invoice }) {
 
                                 <div className="relative">
                                     <textarea
-                                        value={data.customer?.address || ""}
+                            
                                         onChange={(e) =>
                                             setData(
                                                 "customer.address",
@@ -458,7 +444,7 @@ function EditInvoice({ invoice }) {
                                         rows="3"
                                         className="w-full p-2 border rounded bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
                                         placeholder="Customer Address"
-                                    />
+                                    >{data.customer?.address || ""}</textarea>
                                     {errors.customer?.address && (
                                         <p className="mt-1 text-sm text-red-600">
                                             {errors.customer.address}

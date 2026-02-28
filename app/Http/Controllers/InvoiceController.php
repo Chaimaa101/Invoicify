@@ -37,77 +37,84 @@ class InvoiceController extends Controller
         if (!auth()->check()) {
             return response()->json(['error' => 'User not authenticated'], 401);
         }
-        try {
-            $validated = $request->validate([
-                'number' => 'required|string|unique:invoices',
-                'date' => 'required|date',
-                'due_date' => 'required|date',
-                'discount' => 'required|numeric', // This should be percentage (e.g., 20 for 20%)
-                'currency' => 'required|string|size:3',
-                'tax_rate' => 'required|numeric', // This should be percentage (e.g., 10 for 10%)
-                'status' => 'required|string',
-                'subtotal' => 'required|numeric',
-                'total' => 'required|numeric',
-                'notes' => 'nullable|string',
-                'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-                'invoice_items' => 'required|array',
-                'invoice_items.*.description' => 'required|string',
-                'invoice_items.*.quantity' => 'required|integer|min:1',
-                'invoice_items.*.unit_price' => 'required|numeric|min:0',
-                'customer.name' => 'required|string',
-                'customer.email' => 'required|email',
-                'customer.address' => 'required|string',
+      
+    $validated = $request->validate([
+        'number' => 'required|unique:invoices,number',
+        'user_id' => 'required|exists:users,id',
+        'customer' => 'required|array',
+        'customer.name' => 'required|string',
+        'date' => 'required|date',
+        'due_date' => 'required|date',
+        'invoice_items' => 'required|array|min:1',
+    ]);
+
+    DB::beginTransaction();
+
+    try {
+
+        // 1️⃣ Create or find customer
+        $customer = Customer::firstOrCreate(
+            ['email' => $request->customer['email']],
+            [
+                'name' => $request->customer['name'],
+                'phone' => $request->customer['phone'] ?? null,
+                'address' => $request->customer['address'] ?? null,
+            ]
+        );
+
+        // 2️⃣ Create invoice
+        $invoice = Invoice::create([
+            'number' => $request->number,
+            'user_id' => $request->user_id,
+            'customer_id' => $customer->id,
+            'date' => $request->date,
+            'due_date' => $request->due_date,
+            'status' => 'Unpaid',
+            'template_name' => $request->template_name,
+            'notes' => $request->notes,
+            'total_amount' => 0,
+        ]);
+
+        $totalInvoice = 0;
+
+        // 3️⃣ Save invoice items
+        foreach ($request->invoice_items as $item) {
+
+            $subtotal = $item['quantity'] * $item['unit_price'];
+            $remise = ($subtotal * ($item['remise_percent'] ?? 0)) / 100;
+            $total = $subtotal - $remise;
+
+            InvoiceItem::create([
+                'invoice_id' => $invoice->id,
+                'plant_id' => $item['plant_id'],
+                'quantity' => $item['quantity'],
+                'unit_price' => $item['unit_price'],
+                'remise_percent' => $item['remise_percent'] ?? 0,
+                'subtotal' => $subtotal,
+                'total' => $total,
             ]);
-    
-            return DB::transaction(function () use ($validated, $request) {
-            $user = Auth::user();
-            
-            // Handle logo upload if present
-            if ($request->hasFile('logo')) {
-                $logoPath = $request->file('logo')->store('users/logos', 'public');
-                $user->update(['logo' => $logoPath]);
-            }
 
-            // Create or find customer
-            $customer = Customer::firstOrCreate(
-                ['email' => $validated['customer']['email']],
-                [
-                    'name' => $validated['customer']['name'],
-                    'address' => $validated['customer']['address']
-                ]
-            );
-
-            // Create invoice
-            $invoice = $user->invoices()->create([
-                'number' => $validated['number'],
-                'date' => $validated['date'],
-                'due_date' => $validated['due_date'],
-                'customer_id' => $customer->id,
-                'status' => $validated['status'],
-                'subtotal' => $validated['subtotal'],
-                'tax_rate' => $validated['tax_rate'],
-                'discount' => $validated['discount'],
-                'total' => $validated['total'],
-                'currency' => $validated['currency'],
-                'notes' => $validated['notes'] ?? null,
-            ]);
-
-            // Create invoice items
-            foreach ($validated['invoice_items'] as $item) {
-                $invoice->items()->create([
-                    'description' => $item['description'],
-                    'quantity' => $item['quantity'],
-                    'unit_price' => $item['unit_price']
-                ]);
-            }
-                return redirect('dashbord')->with('success', 'Your invoice was created!');
-            });
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return back()->withErrors($e->errors())->withInput();
-        } catch (\Exception $e) {
-            return back()->with('error', 'Failed to create invoice. Please try again.');
+            $totalInvoice += $total;
         }
+
+        // 4️⃣ Update invoice total
+        $invoice->update([
+            'total_amount' => $totalInvoice
+        ]);
+
+        DB::commit();
+
+        return redirect()->route('invoices.index')
+            ->with('success', 'Invoice created successfully');
+
+    } catch (\Exception $e) {
+
+        DB::rollback();
+
+        return back()->withErrors($e->getMessage());
+    
     }
+}
 
     /**
      * Display the specified resource.

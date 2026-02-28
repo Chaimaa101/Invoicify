@@ -58,13 +58,13 @@ export default function HomePage({ invoices }) {
                 ? 1
                 : -1
             : a[sortField] < b[sortField]
-            ? 1
-            : -1;
+              ? 1
+              : -1;
     });
 
     const paginatedInvoices = sortedInvoices.slice(
         (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
+        currentPage * itemsPerPage,
     );
 
     const getStatusColor = (status) => {
@@ -81,23 +81,25 @@ export default function HomePage({ invoices }) {
     };
     const [invoiceToDelete, setInvoiceToDelete] = useState(null);
 
-const handleDelete = (id) => {
-  setInvoiceToDelete(id);
-};
+    const handleDelete = (id) => {
+        setInvoiceToDelete(id);
+    };
 
-const deleteInvoice = () => {
-  router.delete(`/invoices/${invoiceToDelete}`, {
-    onSuccess: () => {
-      toast.success('Invoice deleted successfully');
-      setInvoiceToDelete(null);
-      // Optionally refresh the invoice list if not automatically updated
-      setInvoiceList(invoices.filter(inv => inv.id !== invoiceToDelete));
-    },
-    onError: () => {
-      toast.error('Failed to delete invoice');
-    }
-  });
-};
+    const deleteInvoice = () => {
+        router.delete(`/invoices/${invoiceToDelete}`, {
+            onSuccess: () => {
+                toast.success("Invoice deleted successfully");
+                setInvoiceToDelete(null);
+             
+                setInvoiceList(
+                    invoices.filter((inv) => inv.id !== invoiceToDelete),
+                );
+            },
+            onError: () => {
+                toast.error("Failed to delete invoice");
+            },
+        });
+    };
 
     return (
         <div className="px-4">
@@ -151,7 +153,7 @@ const deleteInvoice = () => {
                                                         "Date",
                                                     ].includes(header) &&
                                                     handleSort(
-                                                        header.toLowerCase()
+                                                        header.toLowerCase(),
                                                     )
                                                 }
                                             >
@@ -191,14 +193,14 @@ const deleteInvoice = () => {
                                             </td>
                                             <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
                                                 {Number(invoice.total).toFixed(
-                                                    2
+                                                    2,
                                                 )}{" "}
                                                 {invoice.currency}
                                             </td>
                                             <td className="px-6 py-4">
                                                 <span
                                                     className={`${getStatusColor(
-                                                        invoice.status
+                                                        invoice.status,
                                                     )} px-3 py-1 rounded-full text-xs font-medium`}
                                                 >
                                                     {invoice.status}
@@ -206,14 +208,14 @@ const deleteInvoice = () => {
                                             </td>
                                             <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
                                                 {new Date(
-                                                    invoice.date
+                                                    invoice.date,
                                                 ).toLocaleDateString()}
                                             </td>
                                             <td className="px-6 py-4 flex gap-3">
                                                 <a
                                                     href={route(
                                                         "invoices.edit",
-                                                        { invoice: invoice.id }
+                                                        { invoice: invoice.id },
                                                     )}
                                                 >
                                                     <motion.button
@@ -223,55 +225,71 @@ const deleteInvoice = () => {
                                                         <FiEdit className="w-5 h-5" />
                                                     </motion.button>
                                                 </a>
-                                                
 
-<motion.button
-  whileHover={{ scale: 1.05 }}
-  whileTap={{ scale: 0.95 }}
-  className="text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400"
-  onClick={() => handleDelete(invoice.id)}
->
-  <FiTrash className="w-5 h-5" />
-</motion.button>
+                                                <motion.button
+                                                    whileHover={{ scale: 1.05 }}
+                                                    whileTap={{ scale: 0.95 }}
+                                                    className="text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400"
+                                                    onClick={() =>
+                                                        handleDelete(invoice.id)
+                                                    }
+                                                >
+                                                    <FiTrash className="w-5 h-5" />
+                                                </motion.button>
 
+                                                {invoiceToDelete && (
+                                                    <motion.div
+                                                        initial={{
+                                                            opacity: 0,
+                                                            scale: 0.9,
+                                                        }}
+                                                        animate={{
+                                                            opacity: 1,
+                                                            scale: 1,
+                                                        }}
+                                                        exit={{
+                                                            opacity: 0,
+                                                            scale: 0.9,
+                                                        }}
+                                                        className="fixed min-h-screen w-full inset-0 bg-gray-700/50 backdrop-blur-sm flex items-center justify-center z-30"
+                                                    >
+                                                        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl max-w-xs w-full mx-4">
+                                                            <h2 className="text-lg font-bold mb-4 text-gray-800 dark:text-white">
+                                                                Confirm Delete
+                                                            </h2>
+                                                            <p className="text-gray-600 dark:text-gray-300 mb-6">
+                                                                Are you sure you
+                                                                want to delete
+                                                                this invoice?
+                                                            </p>
+                                                            <div className="flex justify-end gap-3">
+                                                                <button
+                                                                    className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                                                                    onClick={() =>
+                                                                        setInvoiceToDelete(
+                                                                            null,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                                <button
+                                                                    className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
+                                                                    onClick={
+                                                                        deleteInvoice
+                                                                    }
+                                                                >
+                                                                    Delete
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </motion.div>
+                                                )}
 
-{invoiceToDelete && (
-  <motion.div
-    initial={{ opacity: 0, scale: 0.9 }}
-    animate={{ opacity: 1, scale: 1 }}
-    exit={{ opacity: 0, scale: 0.9 }}
-    className="fixed min-h-screen w-full inset-0 bg-gray-700/50 backdrop-blur-sm flex items-center justify-center z-30"
-  >
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl max-w-xs w-full mx-4">
-      <h2 className="text-lg font-bold mb-4 text-gray-800 dark:text-white">
-        Confirm Delete
-      </h2>
-      <p className="text-gray-600 dark:text-gray-300 mb-6">
-        Are you sure you want to delete this invoice?
-      </p>
-      <div className="flex justify-end gap-3">
-        <button
-          className="px-4 py-2 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-          onClick={() => setInvoiceToDelete(null)}
-        >
-          Cancel
-        </button>
-        <button
-          className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors"
-          onClick={deleteInvoice}
-        >
-          Delete
-        </button>
-      </div>
-    </div>
-  </motion.div>
-)}
-                                                 
-                                               
                                                 <a
                                                     href={route(
                                                         "print",
-                                                        invoice.id
+                                                        invoice.id,
                                                     )}
                                                 >
                                                     <motion.button
@@ -322,7 +340,7 @@ const deleteInvoice = () => {
                                     className={`px-4 py-2 text-sm ${
                                         currentPage ===
                                         Math.ceil(
-                                            invoiceList.length / itemsPerPage
+                                            invoiceList.length / itemsPerPage,
                                         )
                                             ? "bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed"
                                             : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
@@ -332,7 +350,7 @@ const deleteInvoice = () => {
                                             currentPage <
                                             Math.ceil(
                                                 invoiceList.length /
-                                                    itemsPerPage
+                                                    itemsPerPage,
                                             )
                                         ) {
                                             setCurrentPage((p) => p + 1);
@@ -341,7 +359,7 @@ const deleteInvoice = () => {
                                     disabled={
                                         currentPage ===
                                         Math.ceil(
-                                            invoiceList.length / itemsPerPage
+                                            invoiceList.length / itemsPerPage,
                                         )
                                     }
                                 >

@@ -15,29 +15,15 @@ return new class extends Migration
         Schema::create('invoices', function (Blueprint $table) {
             $table->id();
             $table->string('number')->unique();
-            
-            // Relationship to the seller/user
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            
-            // Relationship to the customer
             $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
-            
-            // Invoice dates
             $table->date('date');
             $table->date('due_date');
-            $table->integer('discount');
-
-            
-            // Invoice details
-            $table->string('currency', 3)->default('USD');
-            $table->decimal('tax_rate', 5, 2)->default(0);
-            $table->enum('status', ['Unpaid', 'Pending', 'Paid', 'Cancelled'])->default('Unpaid');
-            
-            // Financial amounts
-            $table->decimal('subtotal', 10, 2);
-            $table->decimal('total', 10, 2);
+            $table->decimal('total_amount', 12, 2);
+            $table->enum('status', ['draft','Unpaid', 'Pending', 'Paid', 'Cancelled'])->default('Unpaid');
+            $table->enum('template_name' ,['classic','modern','minimal']);
+            $table->enum('type', ['invoice', 'devis'])->default('invoice');
             $table->text('notes')->nullable();
-            
             $table->timestamps();
         });
     }
