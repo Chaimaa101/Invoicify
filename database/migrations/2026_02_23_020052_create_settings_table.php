@@ -13,11 +13,9 @@ return new class extends Migration
     {
         Schema::create('settings', function (Blueprint $table) {
             $table->id();
-            $table->string('company_name');
-            $table->string('logo');
+            $table->foreignId('company_id')->unique()->constrained()->cascadeOnDelete();
+            $table->string('invoice_prefix')->default('INV');
             $table->string('background_logo');
-            $table->string('phone');
-            $table->string('ICE');
             $table->string('primary_color');
             $table->string('footer_text');
             $table->timestamps();

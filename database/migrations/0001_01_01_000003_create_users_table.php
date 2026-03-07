@@ -18,8 +18,9 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->string('terms')->nullable();
-            $table->string('logo')->nullable();
-            $table->string('company')->nullable();
+            $table->foreignId('company_id')->constrained()->cascadeOnDelete();
+            $table->enum('role',['owner','admin','employee'])->default('owner');
+            $table->boolean('is_active')->default(true);
             $table->rememberToken();
             $table->timestamps();
         });

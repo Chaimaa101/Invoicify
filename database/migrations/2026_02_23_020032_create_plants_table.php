@@ -14,9 +14,12 @@ return new class extends Migration
         Schema::create('plants', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->foreignId('company_id')->constrained()->cascadeOnDelete();
             $table->string('scientific_name')->nullable();
-            $table->text('description');
-            $table->decimal('price', 10, 2);
+            $table->text('description')->nullable();
+            $table->decimal('price', 12, 2);
+            $table->integer('stock')->default(0);
+            $table->boolean('is-active')->default(true);
             $table->string('image');
             $table->timestamps();
         });

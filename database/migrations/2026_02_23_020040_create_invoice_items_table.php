@@ -17,9 +17,11 @@ return new class extends Migration
             $table->foreignId('plant_id')->constrained()->cascadeOnDelete();
             $table->decimal('quantity', 10, 2);
             $table->decimal('unit_price', 10, 2);
-            $table->decimal('remise_percent', 10, 2);
-            $table->decimal('subtotal', 10, 2);
-            $table->decimal('total', 10, 2);
+            $table->decimal('discount_percent', 5, 2)->default(0);
+            $table->decimal('discount_amount', 12, 2)->default(0);
+
+            $table->decimal('subtotal', 12, 2);
+            $table->decimal('total', 12, 2);
             $table->timestamps();
         });
     }
