@@ -1,13 +1,13 @@
+<h3 align="center">
+	Invoicify – Simple Invoice Management App
+</h3>
+
 <h1 align="center">
 	<img
 		width="250"
 		alt="Invoicify"
 		src="https://github.com/BoukrimYounes/Invoicify/blob/master/resources/js/assets/logo.png">
 </h1>
-
-<h3 align="center">
-	Invoicify – Simple Invoice Management App
-</h3>
 
 ## 📖 Table of Contents
 
