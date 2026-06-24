@@ -41,76 +41,89 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function store(Request $request)
-    {
-        $request->validate([
-            'number'                          => 'required|string|unique:invoices,number',
-            'date'                            => 'required|date',
-            'due_date'                        => 'required|date|after_or_equal:date',
-            'status'                          => 'required|in:Unpaid,Pending,Paid',
-            'currency'                        => 'required|string',
-            'customer.name'                   => 'required|string|max:255',
-            'customer.email'                  => 'nullable|email',
-            'customer.address'                => 'nullable|string',
-            'invoice_items'                   => 'required|string',
-            'invoice_items.*.description'     => 'required|string',
-            'invoice_items.*.quantity'        => 'required|numeric|min:0.01',
-            'invoice_items.*.unit_price'      => 'required|numeric|min:0',
-        ]);
-
-        // Handle logo upload
-        $logoPath = null;
-        if ($request->hasFile('logo')) {
-            $logoPath = $request->file('logo')->store('logos', 'public');
-        }
-
-        // Upsert customer
-        $customerData = json_decode($request->customer, true)
-            ?? $request->input('customer', []);
-        $customer = Customer::updateOrCreate(
-            ['user_id' => Auth::id(), 'name' => $customerData['name']],
-            [
-                'email'   => $customerData['email'] ?? null,
-                'address' => $customerData['address'] ?? null,
-            ]
-        );
-
-        // Create invoice
-        $invoice = Invoice::create([
-            'user_id'     => Auth::id(),
-            'customer_id' => $customer->id,
-            'number'      => $request->number,
-            'date'        => $request->date,
-            'due_date'    => $request->due_date,
-            'status'      => $request->status,
-            'subtotal'    => $request->subtotal ?? 0,
-            'tax_rate'    => $request->tax_rate ?? 0,
-            'discount'    => $request->discount ?? 0,
-            'total'       => $request->total ?? 0,
-            'currency'    => $request->currency,
-            'notes'       => $request->notes,
-            'logo_path'   => $logoPath,
-        ]);
-
-        // Create items
-        $items = json_decode($request->invoice_items, true) ?? [];
-        foreach ($items as $item) {
-            $lineTotal = $item['quantity'] * $item['unit_price'];
-            InvoiceItem::create([
-                'invoice_id'  => $invoice->id,
-                'plant_id'    => $item['plant_id'] ?? null,
-                'description' => $item['description'],
-                'quantity'    => $item['quantity'],
-                'unit'        => $item['unit'] ?? 'piece',
-                'unit_price'  => $item['unit_price'],
-                'tax_rate'    => $item['tax_rate'] ?? 0,
-                'line_total'  => $lineTotal,
-            ]);
-        }
-
-        return redirect()->route('invoices.index')
-            ->with('success', 'Invoice created successfully!');
+  public function store(Request $request)
+{
+$request->validate([
+    'number'                      => 'required|string|unique:invoices,number',
+    'date'                        => 'required|date',
+    'due_date'                    => 'required|date|after_or_equal:date',
+    'status'                      => 'required|in:Unpaid,Pending,Paid',
+    'currency'                    => 'required|string',
+    'customer.name'               => 'required|string|max:255',
+    'customer.email'              => 'nullable|email',
+    'customer.address'            => 'nullable|string',
+    'invoice_items'                => 'required|array|min:1',
+    'invoice_items.*.description'  => 'required|string',
+    'invoice_items.*.quantity'     => 'required|numeric|min:0.01',
+    'invoice_items.*.unit_price'   => 'required|numeric|min:0',
+]);
+    // Handle logo upload
+    $logoPath = null;
+    if ($request->hasFile('logo')) {
+        $logoPath = $request->file('logo')->store('logos', 'public');
     }
+
+    // Upsert customer
+    $customerData = $request->input('customer', []);
+
+    if (empty($customerData['name'])) {
+        return back()->withErrors(['customer' => 'Customer name is required.'])->withInput();
+    }
+
+    $customer = Customer::updateOrCreate(
+        ['user_id' => Auth::id(), 'name' => $customerData['name']],
+        [
+            'email'   => $customerData['email'] ?? null,
+            'address' => $customerData['address'] ?? null,
+        ]
+    );
+
+    // Create invoice
+    $invoice = Invoice::create([
+        'user_id'     => Auth::id(),
+        'customer_id' => $customer->id,
+        'number'      => $request->number,
+        'date'        => $request->date,
+        'due_date'    => $request->due_date,
+        'status'      => $request->status,
+        'subtotal'    => $request->subtotal ?? 0,
+        'tax_rate'    => $request->tax_rate ?? 0,
+        'discount'    => $request->discount ?? 0,
+        'total'       => $request->total ?? 0,
+        'currency'    => $request->currency,
+        'notes'       => $request->notes,
+        'logo_path'   => $logoPath,
+    ]);
+
+    // Create items
+   $items = $request->input('invoice_items', []);
+
+    if (empty($items)) {
+        return back()->withErrors(['invoice_items' => 'At least one invoice item is required.'])->withInput();
+    }
+    foreach ($items as $item) {
+        if (empty($item['description']) || !isset($item['quantity']) || $item['quantity'] <= 0 || !isset($item['unit_price'])) {
+            return back()->withErrors(['invoice_items' => 'Each item needs a description, a quantity greater than 0, and a unit price.'])->withInput();
+        }
+    }
+
+    foreach ($items as $item) {
+        $lineTotal = $item['quantity'] * $item['unit_price'];
+        InvoiceItem::create([
+            'invoice_id'  => $invoice->id,
+            'plant_id'    => $item['plant_id'] ?? null,
+            'description' => $item['description'],
+            'quantity'    => $item['quantity'],
+            'unit'        => $item['unit'] ?? 'piece',
+            'unit_price'  => $item['unit_price'],
+            'tax_rate'    => $item['tax_rate'] ?? 0,
+            'line_total'  => $lineTotal,
+        ]);
+    }
+
+    return redirect()->route('invoices.index')
+        ->with('success', 'Invoice created successfully!');
+}
 
     public function show(Invoice $invoice)
     {
@@ -133,11 +146,12 @@ class InvoiceController extends Controller
         $plants    = Plant::where('is_active', true)->get();
         $customers = Customer::where('user_id', Auth::id())->get();
 
-        return Inertia::render('Invoices/EditInvoice', [
-            'invoice'   => $invoice,
-            'plants'    => $plants,
-            'customers' => $customers,
-        ]);
+        return Inertia::render('Invoices/CreateInvoice', [
+    'invoice' => $invoice,
+    'plants' => $plants,
+    'customers' => $customers,
+
+]);
     }
 
     public function update(Request $request, Invoice $invoice)

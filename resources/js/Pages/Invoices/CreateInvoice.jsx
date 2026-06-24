@@ -18,7 +18,7 @@ const invoiceStatuses = [
     { value: "Paid",    label: "Paid",    color: "bg-green-100 text-green-800" },
 ];
 
-export default function CreateInvoice({ plants, customers, settings, nextNumber }) {
+export default function CreateInvoice({   invoice = null, plants, customers, settings, nextNumber }) {
     const { auth, flash } = usePage().props;
     const user = auth.user;
 
@@ -30,27 +30,54 @@ export default function CreateInvoice({ plants, customers, settings, nextNumber 
     const [showPlants,  setShowPlants]  = useState(false);
     const [activeItemIdx, setActiveItemIdx] = useState(null);
 
-    const { data, setData, post, errors, processing } = useForm({
-        number:        nextNumber || "INV-2026-0001",
-        date:          new Date().toISOString().split("T")[0],
-        due_date:      "",
-        status:        "Unpaid",
-        currency:      settings?.default_currency || "MAD",
-        notes:         settings?.invoice_notes || "",
-        customer: {
-            name:    "",
-            email:   "",
-            address: "",
-        },
-        invoice_items: [
-            { id: Date.now().toString(), plant_id: null, description: "", quantity: 1, unit: "piece", unit_price: 0, tax_rate: 0 },
+   const isEditing = !!invoice;
+
+const { data, setData, post, put, errors, processing } = useForm({
+    number: invoice?.number || nextNumber || "INV-2026-0001",
+ date: invoice?.date
+    ? invoice.date.split("T")[0]
+    : new Date().toISOString().split("T")[0],
+
+due_date: invoice?.due_date
+    ? invoice.due_date.split("T")[0]
+    : "",
+    status: invoice?.status || "Unpaid",
+    currency: invoice?.currency || settings?.default_currency || "MAD",
+    notes: invoice?.notes || settings?.invoice_notes || "",
+
+    customer: invoice?.customer || {
+        name: "",
+        email: "",
+        address: "",
+    },
+
+    invoice_items:
+        invoice?.invoice_items?.map(item => ({
+            id: item.id,
+            plant_id: item.plant_id,
+            description: item.description,
+            quantity: Number(item.quantity),
+            unit: item.unit,
+            unit_price: Number(item.unit_price),
+            tax_rate: Number(item.tax_rate || 0),
+        })) || [
+            {
+                id: Date.now().toString(),
+                plant_id: null,
+                description: "",
+                quantity: 1,
+                unit: "piece",
+                unit_price: 0,
+                tax_rate: 0,
+            },
         ],
-        subtotal: 0,
-        tax_rate: Number(settings?.default_tax_rate) || 20,
-        discount: 0,
-        total:    0,
-        logo:     null,
-    });
+
+    subtotal: invoice?.subtotal || 0,
+    tax_rate: invoice?.tax_rate || Number(settings?.default_tax_rate) || 20,
+    discount: invoice?.discount || 0,
+    total: invoice?.total || 0,
+    logo: null,
+});
 
     useEffect(() => {
         if (flash?.success) toast.success(flash.success);
@@ -136,21 +163,33 @@ export default function CreateInvoice({ plants, customers, settings, nextNumber 
         }));
     };
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        const formData = new FormData();
-        Object.keys(data).forEach(key => {
-            if (key === "invoice_items" || key === "customer") {
-                formData.append(key, JSON.stringify(data[key]));
-            } else if (key === "logo") {
-                if (data.logo) formData.append(key, data.logo);
-            } else if (data[key] !== null && data[key] !== undefined) {
-                formData.append(key, data[key]);
-            }
-        });
-        post("/invoices", { data: formData, forceFormData: true });
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    const options = {
+        forceFormData: true,
+        onSuccess: () => {
+            toast.success(
+                isEditing
+                    ? "Invoice updated!"
+                    : "Invoice created!"
+            );
+        },
+        onError: () => {
+            toast.error(
+                isEditing
+                    ? "Failed to update invoice"
+                    : "Failed to create invoice"
+            );
+        },
     };
 
+    if (isEditing) {
+        put(`/invoices/${invoice.id}`, options);
+    } else {
+        post("/invoices", options);
+    }
+};
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
             <Navigation />
@@ -164,7 +203,9 @@ export default function CreateInvoice({ plants, customers, settings, nextNumber 
                 >
                     {/* Header */}
                     <div className="flex justify-between items-center mb-6">
-                        <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">New Invoice</h1>
+                       <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
+    {isEditing ? "Edit Invoice" : "New Invoice"}
+</h1>
                         <button onClick={() => window.history.back()} className="text-gray-400 hover:text-red-500 transition-colors">
                             <FiX size={24} />
                         </button>
@@ -441,10 +482,19 @@ export default function CreateInvoice({ plants, customers, settings, nextNumber 
                                 className="px-6 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded hover:bg-gray-300 dark:hover:bg-gray-500 transition">
                                 Cancel
                             </button>
-                            <button type="submit" disabled={processing}
-                                className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
-                                {processing ? "Creating..." : "Create Invoice"}
-                            </button>
+                           <button
+    type="submit"
+    disabled={processing}
+    className="px-6 py-2 bg-blue-500 text-white rounded"
+>
+    {processing
+        ? isEditing
+            ? "Updating..."
+            : "Creating..."
+        : isEditing
+        ? "Update Invoice"
+        : "Create Invoice"}
+</button>
                         </div>
                     </form>
                 </motion.div>
