@@ -3,64 +3,83 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
-use App\Http\Requests\StoreCustomerRequest;
-use App\Http\Requests\UpdateCustomerRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class CustomerController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $customers = Customer::where('user_id', Auth::id())
+            ->withCount('invoices')
+            ->when($request->search, fn($q, $s) =>
+                $q->where('name', 'like', "%$s%")
+                  ->orWhere('email', 'like', "%$s%"))
+            ->latest()
+            ->get();
+
+        return Inertia::render('Customers/Index', [
+            'customers' => $customers,
+            'filters'   => $request->only(['search']),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function store(Request $request)
     {
-        //
+        $request->validate([
+            'name'       => 'required|string|max:255',
+            'email'      => 'nullable|email',
+            'phone'      => 'nullable|string|max:30',
+            'address'    => 'nullable|string',
+            'city'       => 'nullable|string|max:100',
+            'country'    => 'nullable|string|max:100',
+            'tax_number' => 'nullable|string|max:50',
+        ]);
+
+        Customer::create([
+            'user_id'    => Auth::id(),
+            'name'       => $request->name,
+            'email'      => $request->email,
+            'phone'      => $request->phone,
+            'address'    => $request->address,
+            'city'       => $request->city,
+            'country'    => $request->country,
+            'tax_number' => $request->tax_number,
+        ]);
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Customer added successfully!');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreCustomerRequest $request)
+    public function update(Request $request, Customer $customer)
     {
-        //
+        // $this->authorize('update', $customer);
+
+        $request->validate([
+            'name'       => 'required|string|max:255',
+            'email'      => 'nullable|email',
+            'phone'      => 'nullable|string|max:30',
+            'address'    => 'nullable|string',
+            'city'       => 'nullable|string|max:100',
+            'country'    => 'nullable|string|max:100',
+            'tax_number' => 'nullable|string|max:50',
+        ]);
+
+        $customer->update($request->only([
+            'name', 'email', 'phone', 'address', 'city', 'country', 'tax_number',
+        ]));
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Customer updated successfully!');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Customer $customer)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Customer $customer)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateCustomerRequest $request, Customer $customer)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Customer $customer)
     {
-        //
+        // $this->authorize('delete', $customer);
+        $customer->delete();
+
+        return redirect()->route('customers.index')
+            ->with('success', 'Customer deleted successfully!');
     }
 }

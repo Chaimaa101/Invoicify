@@ -17,7 +17,15 @@ class PlantsFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name' => fake()->word(),
+            'scientific_name' => fake()->word(),
+            'description' => fake()->sentence(),    
+            'price' => fake()->randomFloat(2, 5, 100),
+            'stock' => fake()->numberBetween(0, 100),
+            'image' => fake()->imageUrl(400, 400, 'nature', true),
+            'is_available' => fake()->boolean(80), // 80% chance of being available
+            'company_id' => \App\Models\Company::factory(), // Create a company and associate it
+           
         ];
     }
 }

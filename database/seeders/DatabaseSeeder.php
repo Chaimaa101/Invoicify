@@ -17,8 +17,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {      
         Customer::factory(10)->create();
-        Invoice::factory(10)->create();
-        InvoiceItem::factory(10)->create();
-        User::factory(20)->create();
+
+        Invoice::factory(20)->create();
+        InvoiceItem::factory(50)->create();
+        User::factory(5)->create();
+        
     }
 }

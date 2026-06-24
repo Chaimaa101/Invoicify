@@ -2,8 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\Invoice;
+use App\Models\Plants;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\App;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\InvoiceItem>
@@ -17,15 +20,25 @@ class InvoiceItemFactory extends Factory
      */
     public function definition(): array
     {
+        return [
+            'company_id' => Company::factory(),
+            'invoice_id' => Invoice::factory(),
+            'plant_id' => Plants::factory(),
+            'description' => fake()->sentence(),
+            'quantity' => fake()->numberBetween(1, 10),
+            'unit_price' => fake()->randomFloat(2, 5, 100),
+            'discount_percent' => fake()->randomFloat(2, 0, 20),
+            'discount_amount' => function (array $attributes) {
+                return ($attributes['quantity'] * $attributes['unit_price']) * ($attributes['discount_percent'] / 100);
+            },      
+            'subtotal' => function (array $attributes) {
+                return ($attributes['quantity'] * $attributes['unit_price']) - (($attributes['quantity'] * $attributes['unit_price']) * ($attributes['discount_percent'] / 100));
+            },  
+             'total' => function (array $attributes) {
+                return ($attributes['quantity'] * $attributes['unit_price']) - (($attributes['quantity'] * $attributes['unit_price']) * ($attributes['discount_percent'] / 100));
+            },
 
-            $unitPrice = $this->faker->randomFloat(2, 10, 500);
-            $quantity = $this->faker->numberBetween(1, 20);
-            
-            return [
-                'invoice_id' => Invoice::factory(),
-                'description' => $this->faker->sentence(3),
-                'quantity' => $quantity,
-                'unit_price' => $unitPrice,
-            ];
+
+        ];
     }
 }

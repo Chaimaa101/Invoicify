@@ -17,7 +17,11 @@ class SettingsFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'company_id' => \App\Models\Company::factory(),
+            'invoice_prefix' => 'INV',
+            'backbround_logo' => fake()->boolean(50) ? fake()->imageUrl(200, 200, 'business', true) : null,
+            'footer_note' => fake()->optional()->sentence(),
+            'primary_color' => fake()->hexColor(),
         ];
     }
 }

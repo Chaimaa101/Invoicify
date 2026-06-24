@@ -6,28 +6,24 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('plants', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->foreignId('company_id')->constrained()->cascadeOnDelete();
-            $table->string('scientific_name')->nullable();
+            $table->string('sku')->unique()->nullable();
             $table->text('description')->nullable();
-            $table->decimal('price', 12, 2);
+            $table->decimal('unit_price', 12, 2)->default(0);
+            $table->string('unit')->default('piece'); // piece, kg, pot, tray
+            $table->decimal('tax_rate', 5, 2)->default(0);
             $table->integer('stock')->default(0);
-            $table->boolean('is-active')->default(true);
-            $table->string('image');
+            $table->string('category')->nullable(); // indoor, outdoor, succulent, tropical...
+            $table->string('image_path')->nullable();
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('plants');

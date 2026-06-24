@@ -90,7 +90,7 @@ export default function HomePage({ invoices }) {
             onSuccess: () => {
                 toast.success("Invoice deleted successfully");
                 setInvoiceToDelete(null);
-             
+
                 setInvoiceList(
                     invoices.filter((inv) => inv.id !== invoiceToDelete),
                 );

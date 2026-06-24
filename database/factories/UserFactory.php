@@ -32,6 +32,10 @@ class UserFactory extends Factory
             'company'=>fake()->name(),
             'terms'=>fake()->randomElement(['accepted', 'refused']),
             'remember_token' => Str::random(10),
+            'terms' => fake()->randomElement(['accepted', 'refused']),
+            'role' => fake()->randomElement(['owner', 'admin', 'employee']),
+            'is_active' => fake()->boolean(80), // 80% chance of being active
+            'company_id' => \App\Models\Company::factory(), // Create a company and associate it
         ];
     }
 

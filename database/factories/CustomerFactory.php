@@ -17,9 +17,12 @@ class CustomerFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->name(),
-            'email' => $this->faker->email(),
-            'address' => $this->faker->address
+            'name' => fake()->name(),
+            'phone' => fake()->phoneNumber(),
+            'email' => fake()->unique()->safeEmail(),
+            'address'=>fake()->address(),
+            'city'=>fake()->city(),
+
         ];
     }
 }
